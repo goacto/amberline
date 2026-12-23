@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b1220" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>Amberline — GOACTO</title>
+    <meta property="og:title" content="Amberline" />
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b1220'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%232dd4bf' stroke-width='3'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Amberline game view"></canvas>
+    <div id="shock" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="brand">
+        <a
+          class="goacto-badge"
+          href="https://goacto.com"
+          target="_blank"
+          rel="noopener"
+          aria-label="GOACTO"
+        >
+          <span class="goacto-word">GO<span>AC</span>TO</span>
+        </a>
+        <h1>Amberline</h1>
+      </div>
+
+      <div class="mode-toggle" role="tablist" aria-label="Rendering mode">
+        <button type="button" id="mode-basic" role="tab" aria-selected="false">BASIC</button>
+        <button type="button" id="mode-aaa" role="tab" aria-selected="true">AAA</button>
+      </div>
+
+      <button type="button" id="restart" class="restart" aria-label="Restart run">Restart</button>
+    </header>
+
+    <section class="hud" aria-live="polite">
+      <div class="stat">
+        <span>Score</span>
+        <strong id="score">0</strong>
+      </div>
+      <div class="stat right">
+        <span>Combo</span>
+        <strong id="combo">x1</strong>
+        <em id="best">Best 0</em>
+      </div>
+    </section>
+
+    <p id="hint" class="hint">Drag or swipe to steer · thread the amber gates</p>
+    <div id="banner" class="banner hidden" role="status"></div>
+    <div id="crash" class="crash hidden">
+      <p class="crash-kicker">Run over</p>
+      <p id="crash-score" class="crash-score">0</p>
+      <button type="button" id="crash-restart" class="crash-restart">Restart</button>
+      <p class="crash-help">Tap, press Space, or hit Restart</p>
+      <a
+        class="crash-footer"
+        href="https://goacto.com"
+        target="_blank"
+        rel="noopener"
+      >Built by GOACTO · Explore goacto.com →</a>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

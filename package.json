@@ -1,0 +1,16 @@
+{
+  "name": "amberline",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GOACTO Amberline — a tactile 3D hover-runner and live BASIC vs AAA rendering showcase.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "vite": "^8.4.5"
+  }
+}
