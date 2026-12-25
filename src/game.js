@@ -386,8 +386,45 @@ export function createGame(canvas, ui) {
   let dragging = false;
   let dragOriginX = 0;
   let dragOriginTarget = 0;
+  let lastLane = 1;
+  let lastCombo = 1;
+  let lastScoreFloor = 0;
+  let steerLeftHeld = false;
+  let steerRightHeld = false;
   const keys = new Set();
   const trailHistory = [];
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function laneIndex(x) {
+    if (x < -1.075) return 0;
+    if (x > 1.075) return 2;
+    return 1;
+  }
+
+  function bumpHud(el) {
+    if (!el) return;
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+
+  function syncMuteButton(muted) {
+    if (!ui.muteBtn) return;
+    ui.muteBtn.setAttribute("aria-pressed", muted ? "true" : "false");
+    ui.muteBtn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+    ui.muteBtn.title = muted ? "Unmute" : "Mute";
+  }
+
+  function syncTouchUi() {
+    document.body.classList.toggle("touch-ui", isMobileView());
+  }
+
+  function setSpeedlines(intensity) {
+    if (!ui.speedlines) return;
+    const amount = reduceMotion ? 0 : clamp(intensity, 0, 1);
+    ui.speedlines.style.opacity = String(amount * (mode === "aaa" ? 1 : 0.5));
+    ui.speedlines.classList.toggle("active", amount > 0.08);
+  }
 
   function applyMode(next, announce = true) {
     mode = next;
@@ -421,19 +458,30 @@ export function createGame(canvas, ui) {
       ui.shock.classList.remove("fire");
       void ui.shock.offsetWidth;
       ui.shock.classList.add("fire");
-      audio.toggle();
+      audio.ui();
     }
   }
 
   function updateHud() {
-    ui.score.textContent = String(Math.floor(score));
+    const floored = Math.floor(score);
+    ui.score.textContent = String(floored);
     ui.combo.textContent = `x${combo}`;
     ui.best.textContent = `Best ${Math.floor(best)}`;
+    ui.combo.classList.toggle("hot", combo >= 3);
+    if (combo !== lastCombo) {
+      bumpHud(ui.combo);
+      lastCombo = combo;
+    }
+    if (floored !== lastScoreFloor) {
+      if (Math.floor(floored / 100) !== Math.floor(lastScoreFloor / 100)) bumpHud(ui.score);
+      lastScoreFloor = floored;
+    }
   }
 
   function showBanner(text) {
     ui.banner.textContent = text;
     ui.banner.classList.remove("hidden");
+    ui.banner.classList.add("show");
     bannerTimer = 0.7;
   }
 
@@ -518,6 +566,13 @@ export function createGame(canvas, ui) {
     player.rotation.set(0, 0, 0);
     crashLock = 0;
     shake = 0;
+    lastLane = 1;
+    lastCombo = 1;
+    steerLeftHeld = false;
+    steerRightHeld = false;
+    ui.steerLeft?.classList.remove("held");
+    ui.steerRight?.classList.remove("held");
+    setSpeedlines(0);
     state = shotMode ? "shot" : "run";
     ui.crash.classList.add("hidden");
     for (const item of obstacles) {
@@ -557,6 +612,7 @@ export function createGame(canvas, ui) {
     ui.hint.classList.add("gone");
     burst(player.position.x, player.position.y, player.position.z, 28, 0xf97316);
     audio.crash();
+    setSpeedlines(0);
     if (navigator.vibrate) navigator.vibrate(28);
     updateHud();
   }
@@ -566,10 +622,10 @@ export function createGame(canvas, ui) {
     score += 250 * combo;
     speed = Math.min(42, speed + 1.15);
     fovPunch = 1;
-    shake = 0.12;
+    shake = reduceMotion ? 0 : 0.16;
     burst(gate.position.x, gate.position.y, gate.position.z, 18, 0xfbbf24);
     showBanner(`GATE  x${combo}`);
-    audio.gate();
+    audio.gate(combo);
     if (navigator.vibrate) navigator.vibrate(12);
     updateHud();
   }
@@ -581,6 +637,8 @@ export function createGame(canvas, ui) {
 
   function nearMiss() {
     score += 40 * combo;
+    shake = reduceMotion ? shake : Math.max(shake, 0.22);
+    fovPunch = Math.max(fovPunch, 0.42);
     showBanner("NEAR");
     audio.near();
     updateHud();
@@ -594,7 +652,7 @@ export function createGame(canvas, ui) {
 
   function onPointerDown(event) {
     audio.unlock();
-    if (event.target.closest("button")) return;
+    if (event.target.closest("button, a")) return;
     if (state === "dead" && crashLock <= 0) {
       resetRun();
       return;
@@ -619,13 +677,49 @@ export function createGame(canvas, ui) {
 
   function onKeyDown(event) {
     audio.unlock();
+    if (event.code === "KeyM") {
+      event.preventDefault();
+      audio.toggleMute();
+      return;
+    }
     if (event.code === "Space" || event.code === "KeyR") {
       event.preventDefault();
       resetRun();
       return;
     }
+    if (
+      (event.code === "ArrowLeft" || event.code === "KeyA" || event.code === "ArrowRight" || event.code === "KeyD") &&
+      !keys.has(event.code)
+    ) {
+      audio.lane();
+    }
     keys.add(event.code);
     hideHint();
+  }
+
+  function bindSteer(button, side) {
+    if (!button) return;
+    const setHeld = (held) => {
+      if (side < 0) steerLeftHeld = held;
+      else steerRightHeld = held;
+      button.classList.toggle("held", held);
+    };
+    button.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      audio.unlock();
+      if (state === "dead" && crashLock <= 0) {
+        resetRun();
+        return;
+      }
+      setHeld(true);
+      audio.lane();
+      hideHint();
+      button.setPointerCapture?.(event.pointerId);
+    });
+    button.addEventListener("pointerup", () => setHeld(false));
+    button.addEventListener("pointercancel", () => setHeld(false));
+    button.addEventListener("lostpointercapture", () => setHeld(false));
   }
 
   function onKeyUp(event) {
@@ -643,12 +737,13 @@ export function createGame(canvas, ui) {
     renderer.setSize(width, height, false);
     composer.setSize(width, height);
     bloom.setSize(width, height);
+    syncTouchUi();
   }
 
   function update(dt) {
     if (bannerTimer > 0) {
       bannerTimer -= dt;
-      if (bannerTimer <= 0) ui.banner.classList.add("hidden");
+      if (bannerTimer <= 0) ui.banner.classList.remove("show");
     }
     if (crashLock > 0) crashLock -= dt;
     if (shake > 0) shake = Math.max(0, shake - dt);
@@ -660,12 +755,14 @@ export function createGame(canvas, ui) {
       for (const gate of gates) {
         if (gate.userData.active) gate.rotation.z += dt * 0.6;
       }
+      audio.hum(false);
+      setSpeedlines(0);
       return;
     }
 
     if (state === "run") {
-      if (keys.has("ArrowLeft") || keys.has("KeyA")) targetX -= 7.4 * dt;
-      if (keys.has("ArrowRight") || keys.has("KeyD")) targetX += 7.4 * dt;
+      if (keys.has("ArrowLeft") || keys.has("KeyA") || steerLeftHeld) targetX -= 7.4 * dt;
+      if (keys.has("ArrowRight") || keys.has("KeyD") || steerRightHeld) targetX += 7.4 * dt;
       targetX = clamp(targetX, -TRACK_HALF + 0.5, TRACK_HALF - 0.5);
 
       const accel = (targetX - player.position.x) * 26 - playerVX * 9.5;
@@ -675,6 +772,14 @@ export function createGame(canvas, ui) {
       player.rotation.z = -playerVX * 0.08;
       ring.rotation.z += dt * 2.4;
       orb.rotation.y += dt * 1.6;
+
+      const lane = laneIndex(player.position.x);
+      if (lane !== lastLane) {
+        lastLane = lane;
+        audio.lane();
+      }
+      audio.hum(true, speed, playerVX);
+      setSpeedlines(0.22 + (speed - 20) / 28 + (combo - 1) * 0.08);
 
       speed = Math.min(42, speed + dt * 0.55);
       score += speed * dt * 14 * (1 + combo * 0.22);
@@ -728,6 +833,9 @@ export function createGame(canvas, ui) {
       }
 
       updateHud();
+    } else {
+      audio.hum(false);
+      setSpeedlines(0);
     }
 
     contact.position.x = player.position.x;
@@ -766,8 +874,9 @@ export function createGame(canvas, ui) {
     camera.fov = baseFov + fovPunch * 6;
     camera.updateProjectionMatrix();
     const followX = player.position.x * 0.35;
-    const shakeX = shake ? (Math.random() - 0.5) * shake * 0.35 : 0;
-    const shakeY = shake ? (Math.random() - 0.5) * shake * 0.25 : 0;
+    const shakeAmp = reduceMotion ? 0 : shake;
+    const shakeX = shakeAmp ? (Math.random() - 0.5) * shakeAmp * 0.35 : 0;
+    const shakeY = shakeAmp ? (Math.random() - 0.5) * shakeAmp * 0.25 : 0;
     camera.position.x += (followX + shakeX - camera.position.x) * 0.12;
     camera.position.y = (portrait ? 4.15 : 3.55) + shakeY;
     camera.position.z = portrait ? 8.3 : 7.6;
@@ -805,13 +914,22 @@ export function createGame(canvas, ui) {
   });
   ui.restart.addEventListener("click", () => {
     audio.unlock();
+    audio.ui();
     resetRun();
   });
   ui.crashRestart.addEventListener("click", (event) => {
     event.stopPropagation();
     audio.unlock();
+    audio.ui();
     resetRun();
   });
+  ui.muteBtn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    audio.toggleMute();
+  });
+  bindSteer(ui.steerLeft, -1);
+  bindSteer(ui.steerRight, 1);
+  audio.onMuteChange(syncMuteButton);
 
   canvas.addEventListener("pointerdown", onPointerDown);
   window.addEventListener("pointermove", onPointerMove);
@@ -819,8 +937,10 @@ export function createGame(canvas, ui) {
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
   window.addEventListener("resize", resize);
+  window.addEventListener("pointerdown", () => audio.unlock(), { passive: true });
 
   applyMode(startMode, false);
+  syncTouchUi();
   updateHud();
   if (shotMode) {
     ui.hint.classList.add("gone");
@@ -833,6 +953,8 @@ export function createGame(canvas, ui) {
     setMode: (next) => applyMode(next === "basic" ? "basic" : "aaa"),
     getMode: () => mode,
     restart: resetRun,
+    toggleMute: () => audio.toggleMute(),
+    isMuted: () => audio.isMuted(),
     getState: () => ({
       mode,
       state,
@@ -842,6 +964,8 @@ export function createGame(canvas, ui) {
       speed,
       fps,
       playerX: player.position.x,
+      muted: audio.isMuted(),
+      audioUnlocked: audio.isUnlocked(),
     }),
     getFps: () => fps,
     getErrors: () => errors.slice(),

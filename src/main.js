@@ -15,6 +15,10 @@ const game = createGame(canvas, {
   basicBtn: document.getElementById("mode-basic"),
   aaaBtn: document.getElementById("mode-aaa"),
   shock: document.getElementById("shock"),
+  muteBtn: document.getElementById("mute"),
+  speedlines: document.getElementById("speedlines"),
+  steerLeft: document.getElementById("steer-left"),
+  steerRight: document.getElementById("steer-right"),
 });
 
 window.__AMBERLINE__ = game;
