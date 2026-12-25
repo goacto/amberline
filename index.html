@@ -26,6 +26,7 @@
   </head>
   <body>
     <canvas id="view" aria-label="Amberline game view"></canvas>
+    <div id="speedlines" class="speedlines" aria-hidden="true"></div>
     <div id="shock" aria-hidden="true"></div>
 
     <header class="topbar">
@@ -47,7 +48,27 @@
         <button type="button" id="mode-aaa" role="tab" aria-selected="true">AAA</button>
       </div>
 
-      <button type="button" id="restart" class="restart" aria-label="Restart run">Restart</button>
+      <div class="top-actions">
+        <button
+          type="button"
+          id="mute"
+          class="mute"
+          aria-pressed="false"
+          aria-label="Mute sound"
+          title="Mute"
+        >
+          <svg class="mute-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h3.2L12 19V5L7.2 9H4z" fill="currentColor" />
+            <path d="M15.2 8.2a4.2 4.2 0 0 1 0 7.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            <path d="M17.6 5.8a7.2 7.2 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <svg class="mute-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9v6h3.2L12 19V5L7.2 9H4z" fill="currentColor" />
+            <path d="M16 9.2 20.2 14.8M20.2 9.2 16 14.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button type="button" id="restart" class="restart" aria-label="Restart run">Restart</button>
+      </div>
     </header>
 
     <section class="hud" aria-live="polite">
@@ -62,7 +83,11 @@
       </div>
     </section>
 
-    <p id="hint" class="hint">Drag or swipe to steer · thread the amber gates</p>
+    <p id="hint" class="hint">Drag, swipe, or use A/D · thread the amber gates</p>
+    <div id="touch-steer" class="touch-steer" aria-label="Touch steering">
+      <button type="button" id="steer-left" class="steer-btn" aria-label="Steer left">◀</button>
+      <button type="button" id="steer-right" class="steer-btn" aria-label="Steer right">▶</button>
+    </div>
     <div id="banner" class="banner hidden" role="status"></div>
     <div id="crash" class="crash hidden">
       <p class="crash-kicker">Run over</p>

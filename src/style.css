@@ -57,12 +57,16 @@ body {
 .brand,
 .goacto-badge,
 .mode-toggle,
+.top-actions,
 .restart,
+.mute,
 .hud,
 .hint,
 .banner,
 .crash-restart,
-.crash-footer {
+.crash-footer,
+.touch-steer,
+.steer-btn {
   pointer-events: auto;
 }
 
@@ -147,8 +151,50 @@ body {
   box-shadow: none;
 }
 
-.restart {
+.top-actions {
   justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mute {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--cream);
+  cursor: pointer;
+  padding: 0;
+}
+
+.mute svg {
+  width: 18px;
+  height: 18px;
+}
+
+.mute .mute-off {
+  display: none;
+}
+
+.mute[aria-pressed="true"] {
+  color: var(--muted);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.mute[aria-pressed="true"] .mute-on {
+  display: none;
+}
+
+.mute[aria-pressed="true"] .mute-off {
+  display: block;
+}
+
+.restart {
   min-height: 40px;
   padding: 0 14px;
   border-radius: 999px;
@@ -194,6 +240,28 @@ body {
   font-family: "Space Grotesk", sans-serif;
   font-size: 28px;
   line-height: 1;
+  transition: transform 0.18s ease, color 0.18s ease, text-shadow 0.18s ease;
+}
+
+.stat strong.bump {
+  animation: hudBump 0.28s ease-out;
+}
+
+.stat strong.hot {
+  color: var(--amber-bright);
+  text-shadow: 0 0 16px rgba(245, 158, 11, 0.45);
+}
+
+@keyframes hudBump {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .hint {
@@ -221,7 +289,7 @@ body {
   position: fixed;
   left: 50%;
   top: 42%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(0.92);
   z-index: 6;
   padding: 8px 14px;
   border-radius: 999px;
@@ -231,6 +299,109 @@ body {
   font-family: "Space Grotesk", sans-serif;
   font-weight: 700;
   letter-spacing: 0.12em;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.banner.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.speedlines {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse at 50% 58%, transparent 28%, rgba(7, 11, 18, 0.0) 62%, rgba(251, 191, 36, 0.08) 100%);
+  transition: opacity 0.18s ease;
+}
+
+.speedlines::before,
+.speedlines::after {
+  content: "";
+  position: absolute;
+  inset: -10% -20%;
+  background: repeating-linear-gradient(
+    100deg,
+    transparent 0 38px,
+    rgba(248, 250, 252, 0.42) 38px 40px,
+    transparent 39px 78px
+  );
+  transform: translate3d(0, 0, 0);
+}
+
+.speedlines::after {
+  background: repeating-linear-gradient(
+    80deg,
+    transparent 0 52px,
+    rgba(94, 234, 212, 0.32) 52px 54px,
+    transparent 53px 104px
+  );
+}
+
+.speedlines.active::before {
+  animation: streak 0.28s linear infinite;
+}
+
+.speedlines.active::after {
+  animation: streak 0.42s linear infinite reverse;
+}
+
+@keyframes streak {
+  from {
+    transform: translate3d(0, -8%, 0);
+  }
+  to {
+    transform: translate3d(0, 8%, 0);
+  }
+}
+
+.touch-steer {
+  position: fixed;
+  left: calc(12px + var(--safe-left));
+  right: calc(12px + var(--safe-right));
+  bottom: calc(16px + var(--safe-bottom));
+  z-index: 5;
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.steer-btn {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  border: 1px solid rgba(45, 212, 191, 0.38);
+  background: rgba(11, 18, 32, 0.72);
+  color: var(--teal);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+}
+
+.steer-btn:active,
+.steer-btn.held {
+  background: rgba(15, 118, 110, 0.55);
+  color: var(--cream);
+}
+
+body.touch-ui .touch-steer {
+  display: flex;
+}
+
+body.touch-ui .hint {
+  bottom: calc(92px + var(--safe-bottom));
+}
+
+body:has(.crash:not(.hidden)) .touch-steer {
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -327,6 +498,15 @@ body:has(.crash:not(.hidden)) .hint {
   animation: shockwave 0.55s ease-out;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .speedlines.active::before,
+  .speedlines.active::after,
+  .stat strong.bump,
+  #shock.fire {
+    animation: none;
+  }
+}
+
 @keyframes shockwave {
   0% {
     opacity: 0.95;
@@ -351,8 +531,18 @@ body:has(.crash:not(.hidden)) .hint {
     grid-area: brand;
   }
 
-  .restart {
+  .top-actions {
     grid-area: restart;
+  }
+
+  .restart {
+    min-height: 40px;
+    padding: 0 12px;
+  }
+
+  .mute {
+    width: 40px;
+    height: 40px;
   }
 
   .mode-toggle {
@@ -378,6 +568,11 @@ body:has(.crash:not(.hidden)) .hint {
     font-size: 11px;
     max-width: calc(100% - 28px);
     text-align: center;
+  }
+
+  .steer-btn {
+    width: 58px;
+    height: 58px;
   }
 
   .goacto-badge {
